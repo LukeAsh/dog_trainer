@@ -133,10 +133,27 @@ def test_resolve_by_index_and_by_name_substring() -> None:
 def test_resolve_rejects_output_only_device() -> None:
     module = make_module(default_input=1)
 
-    with pytest.raises(AudioCaptureError, match="has no input channels"):
+    with pytest.raises(AudioCaptureError, match="Cannot use 1"):
         resolve_input_device(1, sd_module=module)
     with pytest.raises(AudioCaptureError, match="Cannot use the default input device"):
         resolve_input_device(None, sd_module=module)
+
+
+def test_resolve_rejects_device_reporting_zero_input_channels() -> None:
+    class OddModule:
+        def query_devices(self, *_args, **_kwargs):
+            return {
+                "index": 0,
+                "name": "Odd Device",
+                "max_input_channels": 0,
+                "default_samplerate": 48000.0,
+            }
+
+        def query_hostapis(self):
+            return []
+
+    with pytest.raises(AudioCaptureError, match="has no input channels"):
+        resolve_input_device(0, sd_module=OddModule())
 
 
 def test_resolve_reports_unknown_selector() -> None:

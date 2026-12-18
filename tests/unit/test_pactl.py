@@ -90,7 +90,7 @@ def test_set_default_muted(muted: bool, argument: str) -> None:
 
     backend.set_default_muted(muted)
 
-    assert runner.calls == [(['pactl', "set-sink-mute", "@DEFAULT_SINK@", argument], 5.0)]
+    assert runner.calls == [(["pactl", "set-sink-mute", "@DEFAULT_SINK@", argument], 5.0)]
 
 
 def test_list_apps_parses_sink_inputs() -> None:
@@ -264,7 +264,14 @@ def test_invalid_json_is_reported_as_parse_error() -> None:
         ["not an object"],
         [{"volume": {"mono": {"value_percent": "50%"}}, "mute": False, "properties": {}}],
         [{"index": "1", "volume": {"mono": {"value_percent": "50%"}}, "mute": False}],
-        [{"index": 1, "volume": {"mono": {"value_percent": "50%"}}, "mute": False, "properties": []}],
+        [
+            {
+                "index": 1,
+                "volume": {"mono": {"value_percent": "50%"}},
+                "mute": False,
+                "properties": [],
+            }
+        ],
     ],
 )
 def test_malformed_sink_input_payloads_raise_parse_error(payload) -> None:

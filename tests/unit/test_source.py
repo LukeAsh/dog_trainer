@@ -8,7 +8,7 @@ from dog_trainer.audio.errors import AudioCaptureError
 from dog_trainer.audio.source import SoundDeviceSource, mix_to_mono
 from dog_trainer.bus import EventBus
 from dog_trainer.events import AudioBlockCaptured, CaptureFailed, CaptureStarted, CaptureStopped
-from tests.fakes import FakeInputStream, FakeSoundDeviceModule, device_info
+from tests.fakes import FakeSoundDeviceModule, device_info
 from tests.helpers import FakeClock, wait_until
 
 
@@ -120,7 +120,7 @@ def test_rejects_non_positive_queue_blocks() -> None:
 
 def test_start_opens_default_input_as_mono_and_publishes_start() -> None:
     module = make_module()
-    bus, _clock, source, events = make_source(module)
+    _bus, _clock, source, events = make_source(module)
 
     info = source.start()
 
@@ -261,11 +261,11 @@ def test_callback_drops_oldest_block_when_queue_is_full() -> None:
     try:
         # Replace the worker's queue with a full one before invoking callback
         # directly, so we test the drop policy without racing the worker.
-        source._queue = queue.Queue(maxsize=1)  # noqa: SLF001
-        source._queue.put(np.array([0.0], dtype=np.float32))  # noqa: SLF001
-        source._callback(np.array([[1.0, 1.0]], dtype=np.float32), 1, None, None)  # noqa: SLF001
-        assert source._dropped_blocks == 1  # noqa: SLF001
-        retained = source._queue.get_nowait()  # noqa: SLF001
+        source._queue = queue.Queue(maxsize=1)
+        source._queue.put(np.array([0.0], dtype=np.float32))
+        source._callback(np.array([[1.0, 1.0]], dtype=np.float32), 1, None, None)
+        assert source._dropped_blocks == 1
+        retained = source._queue.get_nowait()
         assert retained == pytest.approx(np.array([1.0], dtype=np.float32))
     finally:
         source_module.load_sounddevice = original
@@ -276,9 +276,8 @@ def test_callback_ignores_malformed_block_and_status_is_counted() -> None:
     _bus, _clock, source, _events = make_source(module)
     source.start()
     try:
-        stream = module.streams[0]
-        source._callback(np.zeros((2, 2, 2), dtype=np.float32), 2, None, "overflow")  # noqa: SLF001
-        assert source._status_flags == 1  # noqa: SLF001
+        source._callback(np.zeros((2, 2, 2), dtype=np.float32), 2, None, "overflow")
+        assert source._status_flags == 1
     finally:
         source.stop()
 
@@ -304,7 +303,7 @@ def test_stream_stopping_during_shutdown_does_not_publish_failure() -> None:
     stream = module.streams[0]
 
     # Simulate PortAudio reporting inactivity after stop() began.
-    source._stopping = True  # noqa: SLF001
+    source._stopping = True
     stream.finish()
     source.stop()
 

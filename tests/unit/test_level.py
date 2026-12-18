@@ -54,14 +54,18 @@ def test_rms_dbfs_respects_custom_floor() -> None:
 def test_level_meter_publishes_sample_with_clock_timestamp() -> None:
     bus = EventBus()
     clock = FakeClock(start=12.5)
-    meter = LevelMeter(bus, clock)
+    LevelMeter(bus, clock)
     samples: list[SoundLevelSampled] = []
     bus.subscribe(SoundLevelSampled, samples.append)
 
     block = np.full(16, 0.1, dtype=np.float32)
     bus.publish(AudioBlockCaptured(samples=block, sample_rate_hz=48000, timestamp=10.0))
     clock.advance(0.05)
-    bus.publish(AudioBlockCaptured(samples=np.zeros(16, dtype=np.float32), sample_rate_hz=48000, timestamp=11.0))
+    bus.publish(
+        AudioBlockCaptured(
+            samples=np.zeros(16, dtype=np.float32), sample_rate_hz=48000, timestamp=11.0
+        )
+    )
 
     assert len(samples) == 2
     assert samples[0].level_dbfs == pytest.approx(-20.0, abs=1e-5)
@@ -78,6 +82,10 @@ def test_level_meter_close_unsubscribes_and_is_idempotent() -> None:
 
     meter.close()
     meter.close()
-    bus.publish(AudioBlockCaptured(samples=np.ones(4, dtype=np.float32), sample_rate_hz=48000, timestamp=0.0))
+    bus.publish(
+        AudioBlockCaptured(
+            samples=np.ones(4, dtype=np.float32), sample_rate_hz=48000, timestamp=0.0
+        )
+    )
 
     assert samples == []

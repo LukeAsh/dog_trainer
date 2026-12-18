@@ -282,7 +282,7 @@ def test_run_forever_stops_cleanly_on_keyboard_interrupt(monkeypatch) -> None:
         raise KeyboardInterrupt
 
     # Simulate Ctrl+C arriving while the main loop is waiting.
-    monkeypatch.setattr(harness.runtime._stop_event, "wait", interrupted_wait)  # noqa: SLF001
+    monkeypatch.setattr(harness.runtime._stop_event, "wait", interrupted_wait)
 
     harness.runtime.run_forever()
 
@@ -335,7 +335,11 @@ def test_failed_start_propagates_and_releases_resources() -> None:
     # Dispatcher was stopped again by stop(), and subscribers are detached.
     with pytest.raises(RuntimeError, match="cannot be restarted"):
         dispatcher.start()
-    bus.publish(AudioBlockCaptured(samples=np.full(8, 0.5, dtype=np.float32), sample_rate_hz=48000, timestamp=0.0))
+    bus.publish(
+        AudioBlockCaptured(
+            samples=np.full(8, 0.5, dtype=np.float32), sample_rate_hz=48000, timestamp=0.0
+        )
+    )
     assert triggers == []
     assert source.stop_calls == 0
 

@@ -79,7 +79,7 @@ class FakeSoundDeviceModule:
         fail_open_channels: Sequence[int] = (),
         fail_start: bool = False,
     ) -> None:
-        self.devices = [dict(device) for device in devices]
+        self.devices = [dict(device) if isinstance(device, dict) else device for device in devices]
         self.host_apis = [dict(api) for api in (host_apis or [{"name": "Fake API"}])]
         self.default = SimpleNamespace(device=[default_input, -1])
         self.fail_open_channels = set(fail_open_channels)
@@ -91,7 +91,7 @@ class FakeSoundDeviceModule:
 
     def query_devices(self, device: int | str | None = None, kind: str | None = None) -> Any:
         if device is None and kind is None:
-            return [dict(item) for item in self.devices]
+            return [dict(item) if isinstance(item, dict) else item for item in self.devices]
         if device is None:
             default_index = self.default.device[0] if kind == "input" else self.default.device[1]
             matches = [item for item in self.devices if item["index"] == default_index]

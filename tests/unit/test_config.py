@@ -120,7 +120,7 @@ delta_percent = 12.5
     ],
 )
 def test_device_selector_normalization(tmp_path: Path, raw_device: str, expected) -> None:
-    text = f'[audio]\ndevice = {raw_device}\n' + BASE_CONFIG
+    text = f"[audio]\ndevice = {raw_device}\n" + BASE_CONFIG
     config = load_config(write_config(tmp_path, text))
 
     assert config.audio.device_selector == expected
@@ -152,7 +152,9 @@ def test_volume_backend_choices(tmp_path: Path, backend: str) -> None:
         (BASE_CONFIG.replace("percent = 20.0", "percent = 20.0\nextra = true"), "extra"),
         (BASE_CONFIG.replace("set_default_volume", "explode"), "type"),
         (
-            BASE_CONFIG.replace("type = \"set_default_volume\"\npercent = 20.0", "type = \"change_default_volume\""),
+            BASE_CONFIG.replace(
+                'type = "set_default_volume"\npercent = 20.0', 'type = "change_default_volume"'
+            ),
             "delta_percent",
         ),
         (
@@ -171,7 +173,9 @@ def test_volume_backend_choices(tmp_path: Path, backend: str) -> None:
         ),
     ],
 )
-def test_invalid_configuration_is_reported(tmp_path: Path, text: str, expected_message: str) -> None:
+def test_invalid_configuration_is_reported(
+    tmp_path: Path, text: str, expected_message: str
+) -> None:
     path = write_config(tmp_path, text)
 
     with pytest.raises(ConfigError) as exc_info:
@@ -219,9 +223,13 @@ def test_missing_file_is_reported(tmp_path: Path) -> None:
 def test_models_reject_extra_fields_and_unknown_backend(tmp_path: Path) -> None:
     with pytest.raises(ConfigError, match="backend"):
         load_config(
-            write_config(tmp_path, '[volume]\nbackend = "alsa"\n' + BASE_CONFIG.replace(
-                "[trigger]",
-                "[trigger]",
-            )),
+            write_config(
+                tmp_path,
+                '[volume]\nbackend = "alsa"\n'
+                + BASE_CONFIG.replace(
+                    "[trigger]",
+                    "[trigger]",
+                ),
+            ),
         )
     assert AppConfig.model_config["extra"] == "forbid"

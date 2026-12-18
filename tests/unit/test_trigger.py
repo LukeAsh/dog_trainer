@@ -126,7 +126,7 @@ def test_quiet_samples_do_not_reset_or_rearm_early() -> None:
 def test_continuous_loud_sound_retriggers_once_per_cooldown() -> None:
     bus = EventBus()
     clock = FakeClock(start=0.0)
-    policy = make_policy(bus, clock, cooldown=2.0)
+    make_policy(bus, clock, cooldown=2.0)
     fired: list[TriggerFired] = []
     bus.subscribe(TriggerFired, fired.append)
 

@@ -109,10 +109,7 @@ class ChangeAppVolumeConfig(_StrictModel):
 
 
 ActionConfig = Annotated[
-    SetDefaultVolumeConfig
-    | ChangeDefaultVolumeConfig
-    | SetAppVolumeConfig
-    | ChangeAppVolumeConfig,
+    SetDefaultVolumeConfig | ChangeDefaultVolumeConfig | SetAppVolumeConfig | ChangeAppVolumeConfig,
     Field(discriminator="type"),
 ]
 

@@ -40,7 +40,9 @@ def test_default_volume_snapshot_is_clamped_and_invalid_is_wrapped() -> None:
     backend = WindowsVolumeBackend(facade=FakeWindowsFacade(endpoint=EndpointSnapshot(-5.0, False)))
     assert backend.get_default_volume() == VolumeState(percent=0.0, muted=False)
 
-    backend = WindowsVolumeBackend(facade=FakeWindowsFacade(endpoint=EndpointSnapshot(math.nan, False)))
+    backend = WindowsVolumeBackend(
+        facade=FakeWindowsFacade(endpoint=EndpointSnapshot(math.nan, False))
+    )
     with pytest.raises(VolumeBackendError, match="Default Windows output"):
         backend.get_default_volume()
 

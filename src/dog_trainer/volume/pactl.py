@@ -106,9 +106,7 @@ def _parse_sink_input(payload: Any) -> AppAudio:
     if not isinstance(raw_properties, dict):
         raise VolumeParseError(f"{context}: 'properties' must be an object")
     properties = {
-        str(key): str(value)
-        for key, value in raw_properties.items()
-        if value is not None
+        str(key): str(value) for key, value in raw_properties.items() if value is not None
     }
 
     app_name = properties.get("application.name", "").strip()
