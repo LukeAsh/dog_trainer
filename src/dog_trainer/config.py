@@ -62,21 +62,34 @@ class TriggerConfig(_StrictModel):
     cooldown_s: float = Field(gt=0.0, le=86_400.0)
 
 
-class SetDefaultVolumeConfig(_StrictModel):
+class _ActionConfig(_StrictModel):
+    """Fields shared by every action."""
+
+    delay_s: float = Field(default=0.0, ge=0.0, le=86_400.0)
+
+
+class SetDefaultVolumeConfig(_ActionConfig):
     """Set the default output volume."""
 
     type: Literal["set_default_volume"]
     percent: float = Field(ge=0.0, le=100.0)
 
 
-class ChangeDefaultVolumeConfig(_StrictModel):
+class ChangeDefaultVolumeConfig(_ActionConfig):
     """Adjust the default output volume by a relative amount."""
 
     type: Literal["change_default_volume"]
     delta_percent: float = Field(ge=-100.0, le=100.0)
 
 
-class SetAppVolumeConfig(_StrictModel):
+class SetDefaultMutedConfig(_ActionConfig):
+    """Mute or unmute the default output."""
+
+    type: Literal["set_default_muted"]
+    muted: bool
+
+
+class SetAppVolumeConfig(_ActionConfig):
     """Set every stream matching ``app`` to a fixed volume."""
 
     type: Literal["set_app_volume"]
@@ -92,7 +105,7 @@ class SetAppVolumeConfig(_StrictModel):
         return stripped
 
 
-class ChangeAppVolumeConfig(_StrictModel):
+class ChangeAppVolumeConfig(_ActionConfig):
     """Adjust every stream matching ``app`` by a relative amount."""
 
     type: Literal["change_app_volume"]
@@ -108,8 +121,29 @@ class ChangeAppVolumeConfig(_StrictModel):
         return stripped
 
 
+class SetAppMutedConfig(_ActionConfig):
+    """Mute or unmute every stream matching ``app``."""
+
+    type: Literal["set_app_muted"]
+    app: str
+    muted: bool
+
+    @field_validator("app")
+    @classmethod
+    def _validate_app(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("app must not be empty")
+        return stripped
+
+
 ActionConfig = Annotated[
-    SetDefaultVolumeConfig | ChangeDefaultVolumeConfig | SetAppVolumeConfig | ChangeAppVolumeConfig,
+    SetDefaultVolumeConfig
+    | ChangeDefaultVolumeConfig
+    | SetDefaultMutedConfig
+    | SetAppVolumeConfig
+    | ChangeAppVolumeConfig
+    | SetAppMutedConfig,
     Field(discriminator="type"),
 ]
 

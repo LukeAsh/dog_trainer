@@ -21,6 +21,7 @@ class FakeClock:
 
     def __init__(self, start: float = 0.0) -> None:
         self._now = start
+        self.sleeps: list[float] = []
 
     def now(self) -> float:
         return self._now
@@ -31,6 +32,10 @@ class FakeClock:
 
     def set(self, value: float) -> None:
         self._now = value
+
+    def sleep(self, seconds: float) -> None:
+        self.sleeps.append(seconds)
+        self.advance(seconds)
 
 
 class FakeRunner:

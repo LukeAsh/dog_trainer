@@ -9,7 +9,9 @@ from dog_trainer.actions.dispatcher import ActionDispatcher
 from dog_trainer.actions.volume import (
     ChangeAppVolumeAction,
     ChangeDefaultVolumeAction,
+    SetAppMutedAction,
     SetAppVolumeAction,
+    SetDefaultMutedAction,
     SetDefaultVolumeAction,
 )
 from dog_trainer.audio.errors import AudioCaptureError
@@ -19,7 +21,9 @@ from dog_trainer.bus import EventBus
 from dog_trainer.config import (
     ChangeAppVolumeConfig,
     ChangeDefaultVolumeConfig,
+    SetAppMutedConfig,
     SetAppVolumeConfig,
+    SetDefaultMutedConfig,
     SetDefaultVolumeConfig,
 )
 from dog_trainer.events import (
@@ -227,6 +231,41 @@ def test_cooldown_rearm_end_to_end() -> None:
         harness.runtime.stop()
 
 
+def test_timed_unmute_play_mute_workflow_rearms_one_second_after_mute() -> None:
+    harness = make_harness(
+        [
+            SetDefaultMutedAction(muted=False),
+            SetDefaultVolumeAction(percent=100.0),
+            SetDefaultMutedAction(muted=True, delay_s=29.0),
+        ],
+        cooldown_s=30.0,
+    )
+    harness.runtime.start()
+    try:
+        harness.source.emit_amplitude(LOUD_AMPLITUDE)
+        wait_until(lambda: len(harness.succeeded) == 3)
+
+        # The delayed action advanced the shared clock to t=29.
+        assert harness.clock.now() == 29.0
+        assert harness.clock.sleeps == [29.0]
+        assert harness.backend.get_default_volume() == VolumeState(percent=100.0, muted=True)
+        assert len(harness.triggers) == 1
+
+        # Still inside the 30-second cooldown: a bark is ignored.
+        harness.source.emit_amplitude(LOUD_AMPLITUDE)
+        assert len(harness.triggers) == 1
+
+        # One second after mute (t=30), the trigger re-arms for the next bark.
+        harness.clock.set(30.0)
+        harness.source.emit_amplitude(LOUD_AMPLITUDE)
+        wait_until(lambda: len(harness.succeeded) == 6)
+        assert [event.timestamp for event in harness.triggers] == [0.0, 30.0]
+        assert harness.backend.get_default_volume() == VolumeState(percent=100.0, muted=True)
+        assert harness.clock.sleeps == [29.0, 29.0]
+    finally:
+        harness.runtime.stop()
+
+
 def test_failing_app_action_does_not_block_default_volume_action() -> None:
     harness = make_harness(
         [
@@ -349,23 +388,38 @@ def test_build_actions_maps_all_configuration_types() -> None:
         [
             SetDefaultVolumeConfig(type="set_default_volume", percent=15.0),
             ChangeDefaultVolumeConfig(type="change_default_volume", delta_percent=-5.0),
+            SetDefaultMutedConfig(type="set_default_muted", muted=False),
             SetAppVolumeConfig(type="set_app_volume", app="Spotify", percent=10.0),
             ChangeAppVolumeConfig(type="change_app_volume", app="firefox", delta_percent=12.5),
+            SetAppMutedConfig(
+                type="set_app_muted",
+                app="Spotify",
+                muted=True,
+                delay_s=29.0,
+            ),
         ],
     )
 
     assert [action.description for action in actions] == [
         "set default volume to 15%",
         "change default volume by -5%",
+        "unmute default output",
         "set Spotify volume to 10%",
         "change firefox volume by +12.5%",
+        "mute Spotify output",
     ]
     assert isinstance(actions[0], SetDefaultVolumeAction)
     assert isinstance(actions[1], ChangeDefaultVolumeAction)
-    assert isinstance(actions[2], SetAppVolumeAction)
-    assert isinstance(actions[3], ChangeAppVolumeAction)
-    assert actions[2].app == "Spotify"
-    assert actions[3].delta_percent == 12.5
+    assert isinstance(actions[2], SetDefaultMutedAction)
+    assert isinstance(actions[3], SetAppVolumeAction)
+    assert isinstance(actions[4], ChangeAppVolumeAction)
+    assert isinstance(actions[5], SetAppMutedAction)
+    assert actions[2].muted is False
+    assert actions[3].app == "Spotify"
+    assert actions[4].delta_percent == 12.5
+    assert actions[5].app == "Spotify"
+    assert actions[5].muted is True
+    assert actions[5].delay_s == 29.0
 
 
 def test_compose_runtime_wires_configuration_without_touching_hardware() -> None:

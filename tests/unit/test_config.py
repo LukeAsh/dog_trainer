@@ -4,10 +4,11 @@ import pytest
 
 from dog_trainer.config import (
     AppConfig,
-    ChangeAppVolumeConfig,
     ChangeDefaultVolumeConfig,
     ConfigError,
+    SetAppMutedConfig,
     SetAppVolumeConfig,
+    SetDefaultMutedConfig,
     SetDefaultVolumeConfig,
     load_config,
 )
@@ -41,17 +42,21 @@ def test_example_config_is_valid() -> None:
     assert config.audio.block_ms == 50
     assert config.volume.backend == "auto"
     assert config.trigger.threshold_dbfs == -25.0
-    assert config.trigger.cooldown_s == 5.0
+    assert config.trigger.cooldown_s == 30.0
     assert [action.type for action in config.actions] == [
+        "set_default_muted",
         "set_default_volume",
-        "change_app_volume",
+        "set_default_muted",
     ]
-    first, second = config.actions
-    assert isinstance(first, SetDefaultVolumeConfig)
-    assert first.percent == 20.0
-    assert isinstance(second, ChangeAppVolumeConfig)
-    assert second.app == "Spotify"
-    assert second.delta_percent == -15.0
+    unmute, volume, mute = config.actions
+    assert isinstance(unmute, SetDefaultMutedConfig)
+    assert unmute.muted is False
+    assert unmute.delay_s == 0.0
+    assert isinstance(volume, SetDefaultVolumeConfig)
+    assert volume.percent == 100.0
+    assert isinstance(mute, SetDefaultMutedConfig)
+    assert mute.muted is True
+    assert mute.delay_s == 29.0
 
 
 def test_minimal_config_uses_audio_and_volume_defaults(tmp_path: Path) -> None:
@@ -61,6 +66,7 @@ def test_minimal_config_uses_audio_and_volume_defaults(tmp_path: Path) -> None:
     assert config.audio.device_selector is None
     assert config.audio.block_ms == 50
     assert config.volume.backend == "auto"
+    assert config.actions[0].delay_s == 0.0
 
 
 def test_all_action_types_are_parsed_as_distinct_models(tmp_path: Path) -> None:
@@ -89,6 +95,17 @@ percent = 10
 type = "change_app_volume"
 app = "firefox"
 delta_percent = 12.5
+
+[[actions]]
+type = "set_default_muted"
+muted = true
+delay_s = 29
+
+[[actions]]
+type = "set_app_muted"
+app = "  Spotify  "
+muted = false
+delay_s = 1.5
 """,
         ),
     )
@@ -98,12 +115,23 @@ delta_percent = 12.5
         "change_default_volume",
         "set_app_volume",
         "change_app_volume",
+        "set_default_muted",
+        "set_app_muted",
     ]
     assert isinstance(config.actions[1], ChangeDefaultVolumeConfig)
     assert config.actions[1].delta_percent == -5.0
     app_action = config.actions[2]
     assert isinstance(app_action, SetAppVolumeConfig)
     assert app_action.app == "Spotify"
+    mute_action = config.actions[4]
+    assert isinstance(mute_action, SetDefaultMutedConfig)
+    assert mute_action.muted is True
+    assert mute_action.delay_s == 29.0
+    app_mute_action = config.actions[5]
+    assert isinstance(app_mute_action, SetAppMutedConfig)
+    assert app_mute_action.app == "Spotify"
+    assert app_mute_action.muted is False
+    assert app_mute_action.delay_s == 1.5
 
 
 @pytest.mark.parametrize(
@@ -170,6 +198,28 @@ def test_volume_backend_choices(tmp_path: Path, backend: str) -> None:
                 'type = "change_app_volume"\napp = "x"\ndelta_percent = 101',
             ),
             "delta_percent",
+        ),
+        (
+            BASE_CONFIG.replace("percent = 20.0", "percent = 20.0\ndelay_s = -1"),
+            "delay_s",
+        ),
+        (
+            BASE_CONFIG.replace("percent = 20.0", "percent = 20.0\ndelay_s = 86401"),
+            "delay_s",
+        ),
+        (
+            BASE_CONFIG.replace(
+                'type = "set_default_volume"\npercent = 20.0',
+                'type = "set_default_muted"',
+            ),
+            "muted",
+        ),
+        (
+            BASE_CONFIG.replace(
+                'type = "set_default_volume"\npercent = 20.0',
+                'type = "set_app_muted"\napp = "   "\nmuted = true',
+            ),
+            "app",
         ),
     ],
 )

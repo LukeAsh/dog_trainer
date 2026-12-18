@@ -1,8 +1,9 @@
 # dog-trainer
 
 Listen to the microphone in the background and change the system or per-app
-volume when the sound level gets loud enough. A typical use is lowering the
-music when a dog barks.
+volume when the sound level gets loud enough. Actions can also be delayed, so
+a trigger can start audio, mute it again later, and re-arm for the next event.
+A typical use is reacting to a dog barking.
 
 - Python 3.12 (managed with [uv](https://docs.astral.sh/uv/))
 - Linux (PulseAudio or PipeWire's Pulse server via `pactl`) and Windows
@@ -22,8 +23,8 @@ music when a dog barks.
    trigger re-arms unconditionally; if the next sample is still loud, it fires
    again. Continuous noise therefore retriggers at most once per cooldown.
 5. Every configured action runs in order on one background worker thread.
-   A failing action is logged and published as `ActionFailed`; remaining
-   actions still run.
+   An action with `delay_s` waits that long before running. A failing action
+   is logged and published as `ActionFailed`; remaining actions still run.
 
 There is no automatic volume restore, hysteresis, level-mapped volume, GUI, or
 hot device switching. Changing microphones requires selecting a different
@@ -96,25 +97,55 @@ backend = "auto"     # "auto", "pactl", "windows", or "fake"
 
 [trigger]
 threshold_dbfs = -25.0  # -120..0 dBFS RMS threshold
-cooldown_s = 5.0        # seconds before re-arming
+cooldown_s = 30.0       # seconds before re-arming
+
+[[actions]]
+type = "set_default_muted"
+muted = false
 
 [[actions]]
 type = "set_default_volume"
-percent = 20.0
+percent = 100.0
 
 [[actions]]
-type = "change_app_volume"
-app = "Spotify"
-delta_percent = -15.0
+type = "set_default_muted"
+muted = true
+delay_s = 29.0
 ```
 
 - Unknown keys and missing required fields are rejected at startup.
 - `actions` must contain at least one action.
 - `set_default_volume` / `change_default_volume` take `percent` /
   `delta_percent`.
+- `set_default_muted` takes `muted = true|false`.
 - `set_app_volume` / `change_app_volume` take `app` plus `percent` /
   `delta_percent`.
+- `set_app_muted` takes `app` and `muted = true|false`.
+- Any action may include `delay_s` (0-86400). The action runs that many
+  seconds after the previous action in the same trigger sequence.
 - Percentages are clamped to 0-100. Relative changes use the current volume.
+- `cooldown_s` is measured from the trigger, not from the end of the action
+  sequence. Set it to the total sequence duration plus the desired quiet gap.
+
+### Timed bark workflow
+
+The example above implements "bark, play for 29 seconds, mute, then re-arm
+one second later":
+
+| Time | What happens |
+| --- | --- |
+| `t=0` | Trigger fires; output is unmuted and set to 100% |
+| `t=29` | Output is muted by the delayed action |
+| `t=30` | `cooldown_s` expires; the trigger re-arms for the next bark |
+
+If the music is already loaded or playing in a player, this unmutes it,
+raises it to full volume, and mutes it again without touching the player.
+To control a specific player instead of the default output, replace the
+default actions with `set_app_volume` and `set_app_muted` using its name.
+
+Delayed actions occupy the single action worker. Keep `cooldown_s` at least
+as long as the delayed sequence, otherwise later triggers queue behind the
+current sequence instead of running immediately.
 
 `dog-trainer run` reads `dog-trainer.toml` from the current directory by
 default; use `-c/--config PATH` to choose another file. `--backend` and
@@ -192,6 +223,9 @@ facade on all platforms; COM/pycaw code runs only on Windows.
   for the default output and for a specific app.
 - `dog-trainer run` with a low threshold (`-40 dBFS`) clap triggers the
   configured actions once, then not again until the cooldown has elapsed.
+- With the example timed workflow, the output is unmuted and set to 100%,
+  mutes again after about 29 seconds, and accepts the next bark one second
+  later.
 - On Windows, repeat with a native Windows Python environment; on Linux, try
   both PulseAudio and PipeWire if available.
 
@@ -216,6 +250,8 @@ src/dog_trainer/
 - Linux and Windows only; other platforms use the explicit fake backend for
   demos or fail with an explanatory error.
 - macOS is not supported because no volume backend is provided.
-- Volume changes are not restored automatically afterwards.
+- Volume changes and mute state are not restored automatically afterwards.
+- Delayed actions run on the serial action worker and can delay later queued
+  trigger sequences; keep `cooldown_s` long enough for the full sequence.
 - The microphone device is selected once at startup; hot-switching input
   devices is not supported in this version.

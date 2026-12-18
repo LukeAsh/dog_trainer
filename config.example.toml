@@ -16,22 +16,33 @@ backend = "auto"
 [trigger]
 # RMS level in dBFS, relative to digital full scale. Must be between -120 and 0.
 threshold_dbfs = -25.0
-# After firing, the trigger is suppressed for this many seconds, then re-arms
-# regardless of the current sound level.
-cooldown_s = 5.0
+# The trigger fires at t=0, then re-arms 30 seconds later. Keep this at least
+# as long as the delayed part of your action sequence plus the desired gap.
+cooldown_s = 30.0
 
 # Actions run in order each time the trigger fires. At least one is required.
 # Supported types:
-#   set_default_volume     (percent)
-#   change_default_volume  (delta_percent)
-#   set_app_volume         (app, percent)
-#   change_app_volume      (app, delta_percent)
+#   set_default_volume     (percent, optional delay_s)
+#   change_default_volume  (delta_percent, optional delay_s)
+#   set_default_muted      (muted, optional delay_s)
+#   set_app_volume         (app, percent, optional delay_s)
+#   change_app_volume      (app, delta_percent, optional delay_s)
+#   set_app_muted          (app, muted, optional delay_s)
+#
+# This example plays music that is already queued up in the player:
+#   t=0    unmute and raise the default output to 100%
+#   t=29   mute the output again
+#   t=30   the trigger re-arms for the next bark
+
+[[actions]]
+type = "set_default_muted"
+muted = false
 
 [[actions]]
 type = "set_default_volume"
-percent = 20.0
+percent = 100.0
 
 [[actions]]
-type = "change_app_volume"
-app = "Spotify"
-delta_percent = -15.0
+type = "set_default_muted"
+muted = true
+delay_s = 29.0

@@ -6,7 +6,9 @@ from dog_trainer.actions.dispatcher import ActionDispatcher
 from dog_trainer.actions.volume import (
     ChangeAppVolumeAction,
     ChangeDefaultVolumeAction,
+    SetAppMutedAction,
     SetAppVolumeAction,
+    SetDefaultMutedAction,
     SetDefaultVolumeAction,
 )
 from dog_trainer.bus import EventBus
@@ -46,12 +48,14 @@ class RecordingAction:
         entered: threading.Event | None = None,
         gate: threading.Event | None = None,
         error: Exception | None = None,
+        delay_s: float = 0.0,
     ) -> None:
         self.name = name
         self.calls = calls
         self.entered = entered
         self.gate = gate
         self.error = error
+        self.delay_s = delay_s
         self.threads: list[str] = []
 
     @property
@@ -93,6 +97,20 @@ def test_change_default_volume_action() -> None:
     assert backend.get_default_volume().percent == 40.0
 
 
+def test_set_default_muted_action() -> None:
+    backend, service = make_service()
+    mute = SetDefaultMutedAction(muted=True)
+    unmute = SetDefaultMutedAction(muted=False)
+
+    assert mute.description == "mute default output"
+    assert unmute.description == "unmute default output"
+
+    mute.execute(service)
+    assert backend.get_default_volume().muted is True
+    unmute.execute(service)
+    assert backend.get_default_volume().muted is False
+
+
 def test_set_app_volume_action() -> None:
     backend, service = make_service()
     action = SetAppVolumeAction(app="Spotify", percent=30.0)
@@ -111,6 +129,20 @@ def test_change_app_volume_action() -> None:
     action.execute(service)
 
     assert backend.list_apps()[0].volume.percent == 65.0
+
+
+def test_set_app_muted_action() -> None:
+    backend, service = make_service()
+    mute = SetAppMutedAction(app="Spotify", muted=True)
+    unmute = SetAppMutedAction(app="Spotify", muted=False)
+
+    assert mute.description == "mute Spotify output"
+    assert unmute.description == "unmute Spotify output"
+
+    mute.execute(service)
+    assert backend.list_apps()[0].volume.muted is True
+    unmute.execute(service)
+    assert backend.list_apps()[0].volume.muted is False
 
 
 # --- dispatcher -------------------------------------------------------------
@@ -149,6 +181,37 @@ def test_trigger_runs_actions_on_worker_and_publishes_outcomes() -> None:
         "change Spotify volume by -15%",
     ]
     assert [event.timestamp for event in succeeded] == [10.0, 10.0]
+
+
+def test_action_delay_waits_before_executing_and_shifts_timestamps() -> None:
+    bus = EventBus()
+    clock = FakeClock(start=10.0)
+    backend, service = make_service()
+    succeeded: list[ActionSucceeded] = []
+    bus.subscribe(ActionSucceeded, succeeded.append)
+    actions = [
+        SetDefaultMutedAction(muted=False),
+        SetDefaultVolumeAction(percent=100.0),
+        SetDefaultMutedAction(muted=True, delay_s=29.0),
+    ]
+    dispatcher = ActionDispatcher(bus, service, clock, actions)
+
+    dispatcher.start()
+    try:
+        bus.publish(trigger())
+        wait_until(lambda: len(succeeded) == 3)
+    finally:
+        dispatcher.stop()
+
+    assert clock.sleeps == [29.0]
+    assert clock.now() == 39.0
+    assert [event.timestamp for event in succeeded] == [10.0, 10.0, 39.0]
+    assert [event.action for event in succeeded] == [
+        "unmute default output",
+        "set default volume to 100%",
+        "mute default output",
+    ]
+    assert backend.get_default_volume() == VolumeState(percent=100.0, muted=True)
 
 
 def test_actions_execute_on_a_non_publisher_thread_in_order() -> None:

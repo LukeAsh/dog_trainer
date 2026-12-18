@@ -15,7 +15,9 @@ from dog_trainer.actions.dispatcher import ActionDispatcher
 from dog_trainer.actions.volume import (
     ChangeAppVolumeAction,
     ChangeDefaultVolumeAction,
+    SetAppMutedAction,
     SetAppVolumeAction,
+    SetDefaultMutedAction,
     SetDefaultVolumeAction,
 )
 from dog_trainer.audio.errors import AudioCaptureError
@@ -28,7 +30,9 @@ from dog_trainer.config import (
     AppConfig,
     ChangeAppVolumeConfig,
     ChangeDefaultVolumeConfig,
+    SetAppMutedConfig,
     SetAppVolumeConfig,
+    SetDefaultMutedConfig,
     SetDefaultVolumeConfig,
 )
 from dog_trainer.events import CaptureFailed
@@ -59,18 +63,48 @@ def build_actions(action_configs: Sequence[ActionConfig]) -> tuple[Action, ...]:
     actions: list[Action] = []
     for action_config in action_configs:
         if isinstance(action_config, SetDefaultVolumeConfig):
-            actions.append(SetDefaultVolumeAction(percent=action_config.percent))
+            actions.append(
+                SetDefaultVolumeAction(
+                    percent=action_config.percent,
+                    delay_s=action_config.delay_s,
+                ),
+            )
         elif isinstance(action_config, ChangeDefaultVolumeConfig):
-            actions.append(ChangeDefaultVolumeAction(delta_percent=action_config.delta_percent))
+            actions.append(
+                ChangeDefaultVolumeAction(
+                    delta_percent=action_config.delta_percent,
+                    delay_s=action_config.delay_s,
+                ),
+            )
+        elif isinstance(action_config, SetDefaultMutedConfig):
+            actions.append(
+                SetDefaultMutedAction(
+                    muted=action_config.muted,
+                    delay_s=action_config.delay_s,
+                ),
+            )
         elif isinstance(action_config, SetAppVolumeConfig):
             actions.append(
-                SetAppVolumeAction(app=action_config.app, percent=action_config.percent),
+                SetAppVolumeAction(
+                    app=action_config.app,
+                    percent=action_config.percent,
+                    delay_s=action_config.delay_s,
+                ),
             )
         elif isinstance(action_config, ChangeAppVolumeConfig):
             actions.append(
                 ChangeAppVolumeAction(
                     app=action_config.app,
                     delta_percent=action_config.delta_percent,
+                    delay_s=action_config.delay_s,
+                ),
+            )
+        elif isinstance(action_config, SetAppMutedConfig):
+            actions.append(
+                SetAppMutedAction(
+                    app=action_config.app,
+                    muted=action_config.muted,
+                    delay_s=action_config.delay_s,
                 ),
             )
         else:

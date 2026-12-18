@@ -93,6 +93,9 @@ class ActionDispatcher:
 
     def _execute(self, action: Action) -> None:
         try:
+            if action.delay_s > 0.0:
+                logger.info("Waiting %.2fs before action: %s", action.delay_s, action.description)
+                self._clock.sleep(action.delay_s)
             action.execute(self._volumes)
         except Exception as exc:
             description = action.description

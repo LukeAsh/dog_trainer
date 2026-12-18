@@ -11,6 +11,11 @@ class Action(Protocol):
     """One side effect executed in response to a trigger."""
 
     @property
+    def delay_s(self) -> float:
+        """Seconds to wait before performing this action."""
+        ...
+
+    @property
     def description(self) -> str:
         """Human-readable description used in logs and outcome events."""
         ...

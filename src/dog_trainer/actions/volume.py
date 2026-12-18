@@ -12,6 +12,7 @@ class SetDefaultVolumeAction:
     """Set the default output volume to a fixed percentage."""
 
     percent: float
+    delay_s: float = 0.0
 
     @property
     def description(self) -> str:
@@ -26,6 +27,7 @@ class ChangeDefaultVolumeAction:
     """Adjust the default output volume by a relative percentage."""
 
     delta_percent: float
+    delay_s: float = 0.0
 
     @property
     def description(self) -> str:
@@ -36,11 +38,28 @@ class ChangeDefaultVolumeAction:
 
 
 @dataclass(frozen=True, slots=True)
+class SetDefaultMutedAction:
+    """Mute or unmute the default output."""
+
+    muted: bool
+    delay_s: float = 0.0
+
+    @property
+    def description(self) -> str:
+        verb = "mute" if self.muted else "unmute"
+        return f"{verb} default output"
+
+    def execute(self, volumes: VolumeService) -> None:
+        volumes.set_default_muted(self.muted)
+
+
+@dataclass(frozen=True, slots=True)
 class SetAppVolumeAction:
     """Set every active stream matching ``app`` to a fixed percentage."""
 
     app: str
     percent: float
+    delay_s: float = 0.0
 
     @property
     def description(self) -> str:
@@ -56,6 +75,7 @@ class ChangeAppVolumeAction:
 
     app: str
     delta_percent: float
+    delay_s: float = 0.0
 
     @property
     def description(self) -> str:
@@ -63,3 +83,20 @@ class ChangeAppVolumeAction:
 
     def execute(self, volumes: VolumeService) -> None:
         volumes.change_app_volume(self.app, self.delta_percent)
+
+
+@dataclass(frozen=True, slots=True)
+class SetAppMutedAction:
+    """Mute or unmute every active stream matching ``app``."""
+
+    app: str
+    muted: bool
+    delay_s: float = 0.0
+
+    @property
+    def description(self) -> str:
+        verb = "mute" if self.muted else "unmute"
+        return f"{verb} {self.app} output"
+
+    def execute(self, volumes: VolumeService) -> None:
+        volumes.set_app_muted(self.app, self.muted)
