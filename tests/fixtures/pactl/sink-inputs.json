@@ -1,0 +1,92 @@
+[
+  {
+    "index": 111,
+    "driver": "PipeWire",
+    "owner_module": 4294967295,
+    "client": "null",
+    "sink": 54,
+    "sample_specification": "float32le 2ch 48000Hz",
+    "channel_map": "front-left,front-right",
+    "volume": {
+      "front-left": {
+        "value": 52429,
+        "value_percent": "80%",
+        "db": "-1.94 dB"
+      },
+      "front-right": {
+        "value": 52429,
+        "value_percent": "80%",
+        "db": "-1.94 dB"
+      }
+    },
+    "buffer_usec": 12345,
+    "sink_usec": 12345,
+    "resample_method": "src-sinc-best-quality",
+    "properties": {
+      "application.name": "Spotify",
+      "application.process.binary": "spotify",
+      "application.process.id": "4242",
+      "media.name": "Playback"
+    },
+    "mute": false,
+    "corked": false
+  },
+  {
+    "index": 112,
+    "driver": "PipeWire",
+    "owner_module": 4294967295,
+    "client": "null",
+    "sink": 54,
+    "sample_specification": "float32le 2ch 48000Hz",
+    "channel_map": "front-left,front-right",
+    "volume": {
+      "front-left": {
+        "value": 26214,
+        "value_percent": "40%",
+        "db": "-7.96 dB"
+      },
+      "front-right": {
+        "value": 39322,
+        "value_percent": "60%",
+        "db": "-4.44 dB"
+      }
+    },
+    "buffer_usec": 20000,
+    "sink_usec": 20000,
+    "resample_method": "src-sinc-best-quality",
+    "properties": {
+      "application.name": "Firefox",
+      "application.process.binary": "firefox",
+      "application.process.id": "5151",
+      "media.name": "YouTube"
+    },
+    "mute": true,
+    "corked": false
+  },
+  {
+    "index": 113,
+    "driver": "PipeWire",
+    "owner_module": 4294967295,
+    "client": "null",
+    "sink": 54,
+    "sample_specification": "float32le 1ch 48000Hz",
+    "channel_map": "mono",
+    "volume": {
+      "mono": {
+        "value": 49152,
+        "value_percent": "75%",
+        "db": "-2.50 dB"
+      }
+    },
+    "buffer_usec": 10000,
+    "sink_usec": 10000,
+    "resample_method": "src-sinc-best-quality",
+    "properties": {
+      "application.process.binary": "vlc",
+      "application.process.id": "6262",
+      "media.name": "Video"
+    },
+    "mute": false,
+    "corked": false
+  }
+]

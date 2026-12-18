@@ -1,0 +1,37 @@
+# Copy to dog-trainer.toml and adjust the values for your setup.
+# Run `dog-trainer monitor` to see live levels and pick a threshold.
+
+[audio]
+# "default" uses the operating system's default input device, which is also
+# how you select a paired Bluetooth microphone. You can also use a device
+# index or (part of) a device name; see `dog-trainer devices`.
+device = "default"
+block_ms = 50
+
+[volume]
+# "auto" selects pactl on Linux and the Windows Core Audio backend on Windows.
+# "fake" is available for demos and tests and does not touch real audio.
+backend = "auto"
+
+[trigger]
+# RMS level in dBFS, relative to digital full scale. Must be between -120 and 0.
+threshold_dbfs = -25.0
+# After firing, the trigger is suppressed for this many seconds, then re-arms
+# regardless of the current sound level.
+cooldown_s = 5.0
+
+# Actions run in order each time the trigger fires. At least one is required.
+# Supported types:
+#   set_default_volume     (percent)
+#   change_default_volume  (delta_percent)
+#   set_app_volume         (app, percent)
+#   change_app_volume      (app, delta_percent)
+
+[[actions]]
+type = "set_default_volume"
+percent = 20.0
+
+[[actions]]
+type = "change_app_volume"
+app = "Spotify"
+delta_percent = -15.0
